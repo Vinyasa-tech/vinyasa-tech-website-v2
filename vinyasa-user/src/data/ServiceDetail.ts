@@ -11,14 +11,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import aiImage from "@/assets/images/vinyasa_service_images/ai-machine-learning.jpeg";
-import softwareImage from "@/assets/images/vinyasa_service_images/software-mobile-engineering1.jpg";
-import webImage from "@/assets/images/vinyasa_service_images/web-digital-solutions.png";
-import cloudImage from "@/assets/images/vinyasa_service_images/cloud-infrastructure.jpg";
-import databaseImage from "@/assets/images/vinyasa_service_images/data-management.png";
-import designImage from "@/assets/images/vinyasa_service_images/graphic-designing.png";
-import marketingImage from "@/assets/images/vinyasa_service_images/digital-marketing.png";
-import analyticsImage from "@/assets/images/vinyasa_service_images/data-analysis.png";
+import aiImage from "@/assets/images/vinyasa_service_images/ai-machine-learning.webp";
+import softwareImage from "@/assets/images/vinyasa_service_images/software-mobile-engineering1.webp";
+import webImage from "@/assets/images/vinyasa_service_images/web-digital-solutions.webp";
+import cloudImage from "@/assets/images/vinyasa_service_images/cloud-infrastructure.webp";
+import databaseImage from "@/assets/images/vinyasa_service_images/data-management.webp";
+import designImage from "@/assets/images/vinyasa_service_images/graphic-designing.webp";
+import marketingImage from "@/assets/images/vinyasa_service_images/digital-marketing.webp";
+import analyticsImage from "@/assets/images/vinyasa_service_images/data-analysis.webp";
 
 // =====================================================
 // TECHNOLOGY GROUPS

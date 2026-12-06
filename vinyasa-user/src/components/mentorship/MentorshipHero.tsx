@@ -2,7 +2,7 @@ import { ArrowUpRight, GraduationCap } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 
-import mentorshipHeroImage from "@/assets/images/mentorship-hero.jpeg";
+import mentorshipHeroImage from "@/assets/images/mentorship-hero.webp";
 import { fadeUp, viewport } from "@/lib/motion";
 
 const MentorshipHero = () => {

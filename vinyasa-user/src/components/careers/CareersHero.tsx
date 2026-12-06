@@ -2,7 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 
-import careersHeroImage from "@/assets/images/careers-hero.png";
+import careersHeroImage from "@/assets/images/careers-hero.webp";
 import { fadeUp, viewport } from "@/lib/motion";
 
 const CareersHero = () => {

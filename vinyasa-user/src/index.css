@@ -269,3 +269,14 @@ button:disabled {
     font-size: 18px;
   }
 }
+
+/* MOBILE FOOTER LOGO */
+@media (max-width: 767px) {
+  .footer-mobile-logo {
+    display: block;
+    width: 190px !important;
+    max-width: 190px !important;
+    height: auto;
+    object-fit: contain;
+  }
+}

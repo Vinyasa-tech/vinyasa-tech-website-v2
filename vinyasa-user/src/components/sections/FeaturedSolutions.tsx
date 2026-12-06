@@ -1,3 +1,4 @@
+
 import {
   ArrowUpRight,
   BrainCircuit,
@@ -21,28 +22,8 @@ interface Solution {
   title: string;
   slug: string;
   description: string;
-  image: string;
   icon: LucideIcon;
 }
-
-const solutionImages: Record<string, string> = {
-  "ai-machine-learning":
-    "https://images.unsplash.com/photo-1677442135136-760c813028c0?auto=format&fit=crop&w=1000&q=85",
-  "software-mobile-engineering":
-    "https://images.unsplash.com/photo-1587620962725-abab7fe55159?auto=format&fit=crop&w=1000&q=85",
-  "web-digital-solutions":
-    "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=85",
-  "cloud-infrastructure":
-    "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=85",
-  "data-management":
-    "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1000&q=85",
-  "graphic-designing":
-    "https://images.unsplash.com/photo-1558655146-9f40138edfeb?auto=format&fit=crop&w=1000&q=85",
-  "digital-marketing":
-    "https://images.unsplash.com/photo-1557838923-2985c318be48?auto=format&fit=crop&w=1000&q=85",
-  "data-and-analysis":
-    "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=85",
-};
 
 const solutionIcons = {
   "ai-machine-learning": BrainCircuit,
@@ -59,9 +40,6 @@ const solutions: Solution[] = services.map((service) => ({
   title: service.title,
   slug: service.slug,
   description: service.shortDescription,
-  image:
-    solutionImages[service.slug] ??
-    "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1000&q=85",
   icon:
     solutionIcons[service.slug as keyof typeof solutionIcons] ??
     Code2,
@@ -81,7 +59,7 @@ function FeaturedSolutions() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={viewport}
           transition={{ duration: 0.5 }}
-          className="mb-4 flex flex-col justify-between gap-2 sm:mb-5 sm:flex-row sm:items-end"
+          className="mb-0 flex flex-col justify-between gap-0.5 sm:mb-5 sm:flex-row sm:items-end"
         >
           <div>
             <span className="mb-1.5 inline-flex items-center text-[9px] font-semibold uppercase tracking-[0.18em] text-[#B8B2FF] sm:text-[10px]">
@@ -109,14 +87,14 @@ function FeaturedSolutions() {
         </motion.div>
 
         {/* Compact split layout */}
-        <div className="grid grid-cols-1 gap-2.5 sm:gap-3 lg:grid-cols-[0.8fr_1.5fr] lg:gap-4 xl:gap-5 2xl:gap-7 min-[2400px]:gap-8">
+        <div className="grid grid-cols-1 gap-2  sm:gap-3 lg:grid-cols-[0.8fr_1.5fr] lg:gap-4 xl:gap-5 2xl:gap-7 min-[2400px]:gap-8">
           {/* Featured image panel */}
           <motion.div
             initial={{ opacity: 0, x: -15 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={viewport}
             transition={{ duration: 0.5 }}
-            className="group relative min-h-[130px] overflow-hidden rounded-xl border border-white/10 sm:min-h-[160px] lg:min-h-[300px]"
+            className="group relative min-h-[150px] overflow-hidden rounded-xl border border-white/10 sm:min-h-[160px] lg:min-h-[300px]"
           >
             <img
               src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=85"
