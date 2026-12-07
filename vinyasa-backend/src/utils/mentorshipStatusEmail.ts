@@ -40,7 +40,6 @@ export const sendMentorshipStatusEmail = async (
     throw new Error("Candidate email address is missing.");
   }
 
-  // Read company logo from Backend/assets
   const logoPath = path.resolve(
     process.cwd(),
     "assets",
@@ -115,12 +114,19 @@ export const sendMentorshipStatusEmail = async (
   const safeMessage = escapeHtml(message);
 
   await mailer.sendMail({
-   from: {
-  name: "Vinyasa Tech",
-  address: emailFrom,
-},
+    from: emailFrom,
     to: application.email.trim(),
     subject,
+
+    attachments: [
+      {
+        filename: "vinyasa-logo.png",
+        path: logoPath,
+        cid: "vinyasa-company-logo",
+        contentType: "image/png",
+        contentDisposition: "inline",
+      },
+    ],
 
     text: `Hello ${name},
 
@@ -135,16 +141,6 @@ ${
 }
 Regards,
 Vinyasa Tech`,
-
-    // Inline logo. It will not appear as a normal attachment.
-    attachments: [
-      {
-        filename: "vinyasa-logo.png",
-        path: logoPath,
-        cid: "vinyasa-company-logo",
-        contentDisposition: "inline",
-      },
-    ],
 
     html: `
       <div style="
@@ -182,7 +178,6 @@ Vinyasa Tech`,
                 border:0;
               "
             />
-          
           </div>
 
           <!-- EMAIL CONTENT -->

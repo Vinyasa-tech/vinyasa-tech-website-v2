@@ -120,18 +120,14 @@ export const sendCareerApplicationStatusEmail = async (
     );
   }
 
-  // Get company logo path
   const logoPath = path.resolve(
     process.cwd(),
     "assets",
     "vinyasa-logo.png"
   );
 
-  // Check whether logo exists
   if (!fs.existsSync(logoPath)) {
-    throw new Error(
-      `Company logo not found at: ${logoPath}`
-    );
+    throw new Error(`Company logo not found at: ${logoPath}`);
   }
 
   // Candidate name
@@ -162,7 +158,6 @@ export const sendCareerApplicationStatusEmail = async (
     to: application.email.trim(),
     subject: template.subject,
 
-    // Inline company logo attachment
     attachments: [
       {
         filename: "vinyasa-logo.png",
@@ -207,7 +202,6 @@ Vinyasa Tech`,
             background:#3F3A8F;
             text-align:left;
           ">
-
             <img
               src="cid:vinyasa-logo"
               alt="Vinyasa Tech Logo"
@@ -221,7 +215,6 @@ Vinyasa Tech`,
                 border:0;
               "
             />
-
           </div>
 
           <!-- EMAIL CONTENT -->

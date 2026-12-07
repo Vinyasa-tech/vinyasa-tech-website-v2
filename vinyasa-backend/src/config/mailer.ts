@@ -25,16 +25,18 @@ export const mailer = nodemailer.createTransport({
 });
 
 export const emailFrom =
-  process.env.SMTP_FROM || smtpUser || "Vinyasa Tech";
+  process.env.SMTP_FROM?.trim() ||
+  (smtpUser ? `Vinyasa Tech <${smtpUser}>` : undefined);
 
 export const verifyMailer = async (): Promise<void> => {
   if (!smtpUser || !smtpPass) {
     throw new Error(
-      "SMTP_USER or SMTP_PASS is missing in Backend/.env"
+      "SMTP_USER or SMTP_PASS is missing from the backend environment."
     );
   }
 
   await mailer.verify();
 
-  console.log("Gmail SMTP connection verified successfully.");
+  console.log("SMTP connection verified successfully.");
 };
+
