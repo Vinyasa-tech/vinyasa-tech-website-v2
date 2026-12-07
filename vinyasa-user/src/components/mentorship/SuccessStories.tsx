@@ -1,14 +1,18 @@
-import { useEffect, useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
+
 import {
   ArrowLeft,
   ArrowRight,
   BriefcaseBusiness,
 } from "lucide-react";
+
 import { motion } from "motion/react";
 import axios from "axios";
 
 import { fadeUp, viewport } from "@/lib/motion";
-import defaultUserImage from "@/assets/images/user.png";
+import defaultUserImage from "@/assets/images/user.webp";
+import { API_URL, API_ORIGIN } from "../../config/constants";
 
 interface ApiSuccessStory {
   id: number;
@@ -35,9 +39,6 @@ interface SuccessStory {
   currentCompany: string;
   testimonial: string;
 }
-
-import { API_URL, API_ORIGIN } from "../../config/constants";
-
 
 const SUCCESS_STORIES_API_URL =
   `${API_URL}/success-stories/published`;
@@ -72,6 +73,28 @@ const SuccessStories = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [itemsPerView, setItemsPerView] = useState(1);
 
+  // Individual expanded testimonial cards
+  const [expandedStories, setExpandedStories] = useState<number[]>([]);
+
+  // Track testimonials that exceed two lines
+  const [storiesWithMore, setStoriesWithMore] = useState<number[]>([]);
+
+  // Pause autoplay while cursor is over the carousel
+  const [isCarouselPaused, setIsCarouselPaused] = useState(false);
+
+  const testimonialRefs = useRef<
+    Record<number, HTMLParagraphElement | null>
+  >({});
+
+  // Toggle individual testimonial
+  const toggleReadMore = (storyId: number) => {
+    setExpandedStories((prev) =>
+      prev.includes(storyId)
+        ? prev.filter((id) => id !== storyId)
+        : [...prev, storyId]
+    );
+  };
+
   // Fetch published success stories
   useEffect(() => {
     const controller = new AbortController();
@@ -97,20 +120,20 @@ const SuccessStories = () => {
           .filter((story) => story.status === "published")
           .map((story) => ({
             id: story.id,
-            name: story.name,
+            name: story.name?.trim() || "",
             image: getImageUrl(story.image_url),
 
-            // Dynamic values from Admin Panel
             program: story.program?.trim() || "",
             year: story.year ? String(story.year) : "",
 
-            internshipRole: story.role || "",
-            currentRole: story.title || "",
-            currentCompany: story.company || "",
-            testimonial: story.story || "",
+            internshipRole: story.role?.trim() || "",
+            currentRole: story.title?.trim() || "",
+            currentCompany: story.company?.trim() || "",
+            testimonial: story.story?.trim() || "",
           }));
 
         setSuccessStories(publishedStories);
+        setExpandedStories([]);
       } catch (err) {
         if (controller.signal.aborted) return;
 
@@ -155,6 +178,62 @@ const SuccessStories = () => {
     };
   }, []);
 
+  // Detect testimonials that actually exceed two lines
+  useEffect(() => {
+    const measureTestimonials = () => {
+      const longStoryIds: number[] = [];
+
+      successStories.forEach((story) => {
+        const element = testimonialRefs.current[story.id];
+
+        if (!element || !story.testimonial.trim()) return;
+
+        // Create a temporary clone to measure full text height
+        const clone = element.cloneNode(true) as HTMLParagraphElement;
+
+        clone.querySelectorAll("button").forEach((button) => button.remove());
+
+        Object.assign(clone.style, {
+          position: "absolute",
+          visibility: "hidden",
+          pointerEvents: "none",
+          display: "block",
+          width: `${element.clientWidth}px`,
+          height: "auto",
+          maxHeight: "none",
+          overflow: "visible",
+          WebkitLineClamp: "unset",
+          WebkitBoxOrient: "initial",
+          inset: "auto",
+        });
+
+        element.parentElement?.appendChild(clone);
+
+        const computedStyle = window.getComputedStyle(element);
+        const lineHeight = parseFloat(computedStyle.lineHeight);
+
+        const twoLineHeight = lineHeight * 2;
+
+        if (clone.getBoundingClientRect().height > twoLineHeight + 1) {
+          longStoryIds.push(story.id);
+        }
+
+        clone.remove();
+      });
+
+      setStoriesWithMore(longStoryIds);
+    };
+
+    const frame = requestAnimationFrame(measureTestimonials);
+
+    window.addEventListener("resize", measureTestimonials);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measureTestimonials);
+    };
+  }, [successStories, itemsPerView]);
+
   const maxIndex = Math.max(
     0,
     successStories.length - itemsPerView
@@ -165,9 +244,19 @@ const SuccessStories = () => {
     setCurrentIndex((prev) => Math.min(prev, maxIndex));
   }, [maxIndex]);
 
-  // Autoplay
+  // Automatically collapse expanded cards when carousel moves
   useEffect(() => {
-    if (successStories.length <= itemsPerView) return;
+    setExpandedStories([]);
+  }, [currentIndex]);
+
+  // Autoplay with cursor pause
+  useEffect(() => {
+    if (
+      isCarouselPaused ||
+      successStories.length <= itemsPerView
+    ) {
+      return;
+    }
 
     const interval = window.setInterval(() => {
       setCurrentIndex((prev) =>
@@ -176,18 +265,31 @@ const SuccessStories = () => {
     }, 5000);
 
     return () => window.clearInterval(interval);
-  }, [itemsPerView, maxIndex, successStories.length]);
+  }, [
+    isCarouselPaused,
+    itemsPerView,
+    maxIndex,
+    successStories.length,
+  ]);
 
+  // Previous slide
   const handlePrevious = () => {
     setCurrentIndex((prev) =>
       prev <= 0 ? maxIndex : prev - 1
     );
   };
 
+  // Next slide
   const handleNext = () => {
     setCurrentIndex((prev) =>
       prev >= maxIndex ? 0 : prev + 1
     );
+  };
+
+  // When cursor leaves carousel, collapse expanded testimonials
+  const handleCarouselLeave = () => {
+    setIsCarouselPaused(false);
+    setExpandedStories([]);
   };
 
   return (
@@ -272,9 +374,24 @@ const SuccessStories = () => {
         {/* Carousel */}
         {!loading && !error && successStories.length > 0 && (
           <>
-            <div className="overflow-hidden">
+            <div
+              className="overflow-hidden"
+              onMouseEnter={() => setIsCarouselPaused(true)}
+              onMouseLeave={handleCarouselLeave}
+              onFocusCapture={() => setIsCarouselPaused(true)}
+              onBlurCapture={(event) => {
+                if (
+                  !event.currentTarget.contains(
+                    event.relatedTarget as Node | null
+                  )
+                ) {
+                  setIsCarouselPaused(false);
+                  setExpandedStories([]);
+                }
+              }}
+            >
               <motion.div
-                className="flex"
+                className="flex items-start"
                 style={{
                   width: `${(successStories.length / itemsPerView) * 100}%`,
                 }}
@@ -286,77 +403,115 @@ const SuccessStories = () => {
                   ease: [0.22, 1, 0.36, 1],
                 }}
               >
-                {successStories.map((story) => (
-                  <div
-                    key={story.id}
-                    style={{
-                      flex: `0 0 ${100 / successStories.length}%`,
-                    }}
-                    className="px-1.5"
-                  >
-                    <motion.article
-                      variants={fadeUp}
-                      initial="hidden"
-                      whileInView="visible"
-                      viewport={viewport}
-                      className="group flex h-full min-h-[205px] flex-col overflow-hidden rounded-xl border border-[#DDDCEA] bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8986C8] hover:shadow-[0_7px_20px_rgba(63,58,143,0.09)]"
+                {successStories.map((story) => {
+                  const isExpanded = expandedStories.includes(story.id);
+                  const hasMore = storiesWithMore.includes(story.id);
+
+                  return (
+                    <div
+                      key={story.id}
+                      style={{
+                        flex: `0 0 ${100 / successStories.length}%`,
+                      }}
+                      className="self-start px-1.5"
                     >
-                      {/* Program and Year */}
-                      <div className="flex items-center justify-between gap-2 border-b border-[#EFEEF5] px-3 py-2">
-                        {story.program ? (
+                      <motion.article
+                        variants={fadeUp}
+                        initial="hidden"
+                        whileInView="visible"
+                        viewport={viewport}
+                        className="group flex min-h-[175px] flex-col self-start overflow-hidden rounded-xl border border-[#DDDCEA] bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8986C8] hover:shadow-[0_7px_20px_rgba(63,58,143,0.09)]"
+                      >
+                        {/* Program and Year */}
+                        <div className="flex items-center justify-between gap-2 border-b border-[#EFEEF5] px-3 py-2">
                           <span className="max-w-[80%] truncate rounded-full bg-[#F0EFF9] px-2.5 py-1 text-[8px] font-semibold tracking-wide text-[#3F3A8F]">
-                            {story.program}
+                            {story.program || "Program not provided"}
                           </span>
-                        ) : (
-                          <span />
-                        )}
 
-                        {story.year && (
                           <span className="shrink-0 text-[9px] font-medium text-[#88879A]">
-                            {story.year}
+                            {story.year || "Year not provided"}
                           </span>
-                        )}
-                      </div>
-
-                      {/* Profile */}
-                      <div className="mx-3 mt-3 flex h-20 shrink-0 items-center gap-2.5">
-                        <div className="relative shrink-0">
-                          <img
-                            src={story.image}
-                            alt={`${story.name} profile`}
-                            loading="lazy"
-                            onError={(event) => {
-                              event.currentTarget.src = defaultUserImage;
-                            }}
-                            className="h-20 w-20 rounded-full border-2 border-[#E5E3F2] object-cover"
-                          />
                         </div>
 
-                        <div className="min-w-0">
-                          <h3 className="truncate text-[13px] font-semibold text-[#0B2545]">
-                            {story.name}
-                          </h3>
+                        {/* Profile */}
+                        <div className="mx-3 mt-2.5 flex h-16 shrink-0 items-center gap-2.5">
+                          <div className="relative shrink-0">
+                            <img
+                              src={story.image}
+                              alt={`${story.name || "User"} profile`}
+                              loading="lazy"
+                              onError={(event) => {
+                                event.currentTarget.src = defaultUserImage;
+                              }}
+                              className="h-16 w-16 rounded-full border-2 border-[#E5E3F2] object-cover"
+                            />
+                          </div>
 
-                          {story.internshipRole && (
+                          <div className="min-w-0">
+                            <h3 className="truncate text-[13px] font-semibold text-[#0B2545]">
+                              {story.name || "Name not provided"}
+                            </h3>
+
                             <p className="mt-0.5 truncate text-[10px] text-[#77778A]">
-                              {story.internshipRole}
+                              {story.internshipRole ||
+                                "Internship role not provided"}
                             </p>
-                          )}
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Testimonial */}
-                      <div className="flex-1 px-3 pb-3 pt-3">
-                        <div className="mb-2 h-[2px] w-7 rounded-full bg-[#8C8BD1]" />
+                        {/* Testimonial */}
+                        <div className="px-3 pb-2 pt-2">
+                          <div className="mb-2 h-[2px] w-7 rounded-full bg-[#8C8BD1]" />
 
-                        <p className="text-[11px] leading-[1.55] text-[#55556A]">
-                          "{story.testimonial}"
-                        </p>
-                      </div>
+                          <div className="relative">
+                            <p
+                              ref={(element) => {
+                                testimonialRefs.current[story.id] = element;
+                              }}
+                              className={`text-[11px] leading-[1.55] ${
+                                story.testimonial
+                                  ? "text-[#55556A]"
+                                  : "italic text-[#9998AA]"
+                              } ${
+                                isExpanded ? "" : "line-clamp-2"
+                              }`}
+                            >
+                              {story.testimonial
+                                ? `"${story.testimonial}"`
+                                : "Testimonial not provided"}
 
-                      {/* Career Details */}
-                      {(story.currentRole || story.currentCompany) && (
-                        <div className="border-t border-[#EFEEF5] bg-[#FAFAFD] px-3 py-2.5">
+                              {hasMore && isExpanded && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    toggleReadMore(story.id)
+                                  }
+                                  aria-expanded={true}
+                                  className="ml-1 inline font-semibold text-[#3F3A8F] hover:underline"
+                                >
+                                  Read Less
+                                </button>
+                              )}
+                            </p>
+
+                            {/* Inline Read More */}
+                            {!isExpanded && hasMore && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  toggleReadMore(story.id)
+                                }
+                                aria-expanded={false}
+                                className="absolute bottom-0 right-0 bg-white pl-1 text-[10px] font-semibold leading-[1.55] text-[#3F3A8F] hover:underline"
+                              >
+                                ... Read More
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Career Details */}
+                        <div className="mt-auto border-t border-[#EFEEF5] bg-[#FAFAFD] px-3 py-2">
                           <div className="flex items-center gap-2">
                             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFEEF9] text-[#3F3A8F]">
                               <BriefcaseBusiness size={12} />
@@ -367,29 +522,39 @@ const SuccessStories = () => {
                                 Career After Vinyasa
                               </p>
 
-                              {story.currentRole && (
-                                <p className="mt-0.5 truncate text-[11px] font-semibold text-[#0B2545]">
-                                  {story.currentRole}
-                                </p>
-                              )}
+                              <p
+                                className={`mt-0.5 truncate text-[11px] font-semibold ${
+                                  story.currentRole
+                                    ? "text-[#0B2545]"
+                                    : "text-[#9998AA]"
+                                }`}
+                              >
+                                {story.currentRole ||
+                                  "Current role not provided"}
+                              </p>
 
-                              {story.currentCompany && (
-                                <p className="truncate text-[10px] text-[#77778A]">
-                                  {story.currentCompany}
-                                </p>
-                              )}
+                              <p
+                                className={`truncate text-[10px] ${
+                                  story.currentCompany
+                                    ? "text-[#77778A]"
+                                    : "text-[#9998AA]"
+                                }`}
+                              >
+                                {story.currentCompany ||
+                                  "Company not provided"}
+                              </p>
                             </div>
                           </div>
                         </div>
-                      )}
 
-                      {/* Bottom Accent */}
-                      <div className="h-[2px] w-full bg-[#EFEEF9]">
-                        <div className="h-full w-0 bg-[#3F3A8F] transition-all duration-300 group-hover:w-full" />
-                      </div>
-                    </motion.article>
-                  </div>
-                ))}
+                        {/* Bottom Accent */}
+                        <div className="h-[2px] w-full shrink-0 bg-[#EFEEF9]">
+                          <div className="h-full w-0 bg-[#3F3A8F] transition-all duration-300 group-hover:w-full" />
+                        </div>
+                      </motion.article>
+                    </div>
+                  );
+                })}
               </motion.div>
             </div>
 
