@@ -115,7 +115,10 @@ export const sendMentorshipStatusEmail = async (
   const safeMessage = escapeHtml(message);
 
   await mailer.sendMail({
-    from: emailFrom,
+   from: {
+  name: "Vinyasa Tech",
+  address: emailFrom,
+},
     to: application.email.trim(),
     subject,
 

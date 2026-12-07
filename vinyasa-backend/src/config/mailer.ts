@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 
-const smtpHost = process.env.SMTP_HOST || "://gmail.com";
+const smtpHost = process.env.SMTP_HOST || "smtp.gmail.com";
 const smtpUser = process.env.SMTP_USER;
 const smtpPass = process.env.SMTP_PASS;
 const smtpPort = Number(process.env.SMTP_PORT || 465);
