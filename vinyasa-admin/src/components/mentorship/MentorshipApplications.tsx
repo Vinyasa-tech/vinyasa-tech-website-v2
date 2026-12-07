@@ -12,10 +12,12 @@ import {
   BookOpen,
   MessageSquareText,
   ClipboardList,
+  Trash2,
 } from "lucide-react";
 import { motion } from "motion/react";
 
 import {
+  deleteMentorshipApplication,
   getMentorshipApplications,
   updateMentorshipApplicationStatus,
   type MentorshipApplication,
@@ -89,6 +91,7 @@ const MentorshipApplications = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [savingStatus, setSavingStatus] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -220,6 +223,46 @@ const MentorshipApplications = () => {
       }
     } finally {
       setSavingStatus(false);
+    }
+  };
+
+  const handleDeleteApplication = async (
+    application: MentorshipApplication
+  ) => {
+    const applicantName =
+      getFullName(application) || "this applicant";
+
+    if (
+      !window.confirm(
+        `Delete the mentorship application from ${applicantName}? This action cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    setDeletingId(application.id);
+    setError("");
+    setSuccess("");
+
+    try {
+      await deleteMentorshipApplication(application.id);
+      setApplications((current) =>
+        current.filter((item) => item.id !== application.id)
+      );
+      setSelectedApplication((current) =>
+        current?.id === application.id ? null : current
+      );
+      setSuccess(
+        `Mentorship application from ${applicantName} deleted successfully.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to delete mentorship application."
+      );
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -362,7 +405,9 @@ const MentorshipApplications = () => {
                   (heading) => (
                     <th
                       key={heading}
-                      className="px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#77778A] sm:text-[9px] dark:text-[#BDB9DD]"
+                      className={`px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#77778A] sm:text-[9px] dark:text-[#BDB9DD] ${
+                        heading === "Action" ? "text-center" : "text-left"
+                      }`}
                     >
                       {heading}
                     </th>
@@ -421,7 +466,8 @@ const MentorshipApplications = () => {
                       {formatDate(application.applied_at)}
                     </td>
 
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-center">
+                      <div className="inline-flex items-center justify-center gap-2">
                       <button
                         type="button"
                         onClick={() => {
@@ -434,6 +480,28 @@ const MentorshipApplications = () => {
                         <Eye size={13} />
                         View
                       </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleDeleteApplication(application)
+                        }
+                        disabled={deletingId === application.id}
+                        aria-label={`Delete mentorship application from ${getFullName(application) || "applicant"}`}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#F2B8B5] bg-white px-3 text-xs font-semibold text-[#B42318] transition hover:bg-[#FDECEC] disabled:cursor-not-allowed disabled:opacity-50 sm:text-[10px] dark:border-[#85434A] dark:bg-[#302A78] dark:text-[#FFB8B8] dark:hover:bg-[#572D38]"
+                      >
+                        {deletingId === application.id ? (
+                          <RefreshCw
+                            size={13}
+                            className="animate-spin"
+                          />
+                        ) : (
+                          <Trash2 size={13} />
+                        )}
+                        {deletingId === application.id
+                          ? "Deleting..."
+                          : "Delete"}
+                      </button>
+                      </div>
                     </td>
                   </tr>
                 ))

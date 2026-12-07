@@ -14,6 +14,7 @@ import {
   Phone,
   RefreshCw,
   Search,
+  Trash2,
   UserRound,
   X,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import {
   getApplications,
   getApplicationsByJob,
   getJobs,
+  deleteApplication,
   updateApplication,
   type ApiApplication,
   type ApiJob,
@@ -105,6 +107,7 @@ const JobApplications = () => {
     useState<ApiApplication | null>(null);
 
   const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -269,6 +272,51 @@ const JobApplications = () => {
       setError(getApiError(err));
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const removeApplication = async (
+    application: ApiApplication
+  ) => {
+    const fullName = getFullName(application);
+
+    if (
+      !window.confirm(
+        `Delete the application from ${fullName}? This action cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    setDeletingId(application.id);
+    setError("");
+    setNotice(null);
+
+    try {
+      const response = await deleteApplication(application.id);
+
+      if (!response.data?.success) {
+        throw new Error(
+          response.data?.message || "Failed to delete the application."
+        );
+      }
+
+      setApplications((current) =>
+        current.filter((item) => item.id !== application.id)
+      );
+      setSelectedApplication((current) =>
+        current?.id === application.id ? null : current
+      );
+      setNotice({
+        type: "success",
+        message:
+          response.data.message ||
+          `Application from ${fullName} deleted successfully.`,
+      });
+    } catch (err) {
+      setError(getApiError(err));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -607,7 +655,10 @@ const JobApplications = () => {
                       <div className="relative min-w-0 flex-1 sm:flex-none">
                         <select
                           aria-label={`Update status for ${fullName}`}
-                          disabled={updatingId === app.id}
+                          disabled={
+                            updatingId === app.id ||
+                            deletingId === app.id
+                          }
                           value={app.status}
                           onChange={(event) =>
                             void changeStatus(
@@ -638,6 +689,24 @@ const JobApplications = () => {
                           />
                         )}
                       </div>
+
+                      <button
+                        type="button"
+                        onClick={() => void removeApplication(app)}
+                        disabled={
+                          deletingId === app.id ||
+                          updatingId === app.id
+                        }
+                        aria-label={`Delete application for ${fullName}`}
+                        className="inline-flex h-9 sm:h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-[#F2B8B5] bg-white px-3 text-xs sm:text-[10px] font-semibold text-[#B42318] transition hover:bg-[#FDECEC] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none dark:border-[#85434A] dark:bg-[#302A78] dark:text-[#FFB8B8] dark:hover:bg-[#572D38]"
+                      >
+                        {deletingId === app.id ? (
+                          <RefreshCw size={12} className="animate-spin" />
+                        ) : (
+                          <Trash2 size={12} />
+                        )}
+                        {deletingId === app.id ? "Deleting..." : "Delete"}
+                      </button>
                     </div>
                   </div>
                 </article>
