@@ -351,3 +351,46 @@ UNLOCK TABLES;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
 -- Dump completed on 2026-11-18 15:21:28
+
+USE vinyasa;
+
+-- ==========================================
+-- REMOVE UNNECESSARY COLUMNS
+-- ==========================================
+
+-- Remove admin_notes from mentorship_applications
+ALTER TABLE mentorship_applications
+DROP COLUMN admin_notes;
+
+
+-- Remove unnecessary columns from mentorship_programs
+ALTER TABLE mentorship_programs
+DROP COLUMN mentor_name,
+DROP COLUMN mentor_email,
+DROP COLUMN start_date,
+DROP COLUMN end_date,
+DROP COLUMN capacity,
+DROP COLUMN enrolled_count,
+DROP COLUMN image_url;
+
+
+-- Remove unnecessary columns from job_openings
+ALTER TABLE job_openings
+DROP COLUMN department,
+DROP COLUMN application_deadline;
+
+
+-- ==========================================
+-- DISPLAY TABLE RECORDS IN ASCENDING ORDER
+-- ==========================================
+
+-- Mentorship programs (Oldest first)
+SELECT *
+FROM mentorship_programs
+ORDER BY id ASC;
+
+
+-- Job openings (Oldest first)
+SELECT *
+FROM job_openings
+ORDER BY id ASC;
